@@ -20,6 +20,7 @@ class Player {
     this.facingX = 1;         // 1 = right, -1 = left
     this.animTimer = 0;
     this.invulnTimer = 0;
+    this.shieldTimer = 0;
     this.trail = [];
     this.trailTimer = 0;
   }
@@ -32,12 +33,13 @@ class Player {
     this.facingX = 1;
     this.animTimer = 0;
     this.invulnTimer = 0;
+    this.shieldTimer = 0;
     this.trail = [];
     this.trailTimer = 0;
   }
 
   isInvulnerable() {
-    return this.invulnTimer > 0;
+    return this.invulnTimer > 0 || this.shieldTimer > 0;
   }
 
   applyKnockback(fromX, fromY, force = 380) {
@@ -59,6 +61,9 @@ class Player {
     this.animTimer += dt;
     if (this.invulnTimer > 0) {
       this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    }
+    if (this.shieldTimer > 0) {
+      this.shieldTimer = Math.max(0, this.shieldTimer - dt);
     }
 
     // 1. Read directional input
@@ -172,8 +177,19 @@ class Player {
     drawSprite(ctx, frame, this.x, this.y, {
       scale: this.baseScale * pulse,
       flipX: this.facingX < 0,
-      glowColor: CONFIG.COLORS.PLAYER,
-      glowBlur: 12,
+      glowColor: this.shieldTimer > 0 ? CONFIG.COLORS.PROJECTILE : CONFIG.COLORS.PLAYER,
+      glowBlur: this.shieldTimer > 0 ? 18 : 12,
     });
+
+    if (this.shieldTimer > 0) {
+      ctx.save();
+      ctx.strokeStyle = CONFIG.COLORS.PROJECTILE;
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius + 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }
