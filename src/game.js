@@ -11,9 +11,13 @@ class Game {
     this.running = false;
     this.lastTime = 0;
     this.elapsedTime = 0;
+    this.level = 1;
+    this.levelDuration = 90;
+    this.timeRemaining = this.levelDuration;
     this.player = new Player();
     this.comboSystem = new ComboSystem();
     this.meters = new Meters();
+    this.hud = new HUD();
     this.menuSelectedIndex = 0;
     this.menuHoveredIndex = -1;
     this.menuButtons = this._createMenuButtons();
@@ -34,6 +38,13 @@ class Game {
       { label: 'LEVEL SELECT', x: btnX, y: startY + (btnH + gap), w: btnW, h: btnH, target: GAME_STATES.LEVEL_UP },
       { label: 'HOW TO PLAY', x: btnX, y: startY + (btnH + gap) * 2, w: btnW, h: btnH, target: GAME_STATES.TUTORIAL },
     ];
+  }
+
+  resetRun() {
+    this.timeRemaining = this.levelDuration;
+    this.player.reset();
+    this.comboSystem.reset();
+    this.meters.reset();
   }
 
   _registerStates() {
@@ -108,12 +119,29 @@ class Game {
     });
 
     sm.register(GAME_STATES.PLAYING, {
-      enter: () => {
-        this.player.reset();
-        this.comboSystem.reset();
-        this.meters.reset();
+      enter: (prevState) => {
+        if (prevState !== GAME_STATES.PAUSED) {
+          this.resetRun();
+        }
       },
       update: (dt) => {
+        const hudAction = this.hud.handlePlayingInput(this.input);
+        if (hudAction === 'pause' || this.input.justPressed('Escape') || this.input.justPressed('KeyP')) {
+          sm.setState(GAME_STATES.PAUSED);
+          return;
+        }
+        if (hudAction === 'restart' || this.input.justPressed('KeyR')) {
+          this.resetRun();
+          return;
+        }
+
+        this.timeRemaining -= dt;
+        if (this.timeRemaining <= 0) {
+          this.timeRemaining = 0;
+          sm.setState(GAME_STATES.VICTORY);
+          return;
+        }
+
         this.player.update(dt, this.input);
         const comboBroke = this.comboSystem.update(dt);
         if (comboBroke) {
@@ -133,9 +161,7 @@ class Game {
           return;
         }
 
-        if (this.input.justPressed('Escape') || this.input.justPressed('KeyP')) {
-          sm.setState(GAME_STATES.PAUSED);
-        } else if (this.input.justPressed('KeyL')) {
+        if (this.input.justPressed('KeyL')) {
           sm.setState(GAME_STATES.LEVEL_UP);
         } else if (this.input.justPressed('KeyG')) {
           sm.setState(GAME_STATES.GAME_OVER);
@@ -146,25 +172,52 @@ class Game {
       render: (r) => {
         this.comboSystem.render(r.ctx);
         this.meters.render(r.ctx, this.elapsedTime);
+        this.hud.renderPlayingHUD(r.ctx, {
+          level: this.level,
+          timeRemaining: this.timeRemaining,
+        });
         this.player.render(r.ctx);
       },
     });
 
     sm.register(GAME_STATES.PAUSED, {
+      enter: () => {
+        this.hud.resetPauseSelection();
+      },
       update: () => {
         if (this.input.justPressed('Escape') || this.input.justPressed('KeyP')) {
           sm.setState(GAME_STATES.PLAYING);
-        } else if (this.input.justPressed('KeyM')) {
+          return;
+        }
+        if (this.input.justPressed('KeyR')) {
+          this.resetRun();
+          sm.setState(GAME_STATES.PLAYING);
+          return;
+        }
+        if (this.input.justPressed('KeyM')) {
+          sm.setState(GAME_STATES.MENU);
+          return;
+        }
+
+        const action = this.hud.handlePauseInput(this.input);
+        if (action === 'resume') {
+          sm.setState(GAME_STATES.PLAYING);
+        } else if (action === 'restart') {
+          this.resetRun();
+          sm.setState(GAME_STATES.PLAYING);
+        } else if (action === 'menu') {
           sm.setState(GAME_STATES.MENU);
         }
       },
       render: (r) => {
-        r.drawStateScreen(
-          'PAUSED',
-          'Game Paused',
-          ['Press [P] or [Esc] to Resume', 'Press [M] for Menu'],
-          CONFIG.COLORS.TEXT_MUTED
-        );
+        this.comboSystem.render(r.ctx);
+        this.meters.render(r.ctx, this.elapsedTime);
+        this.hud.renderPlayingHUD(r.ctx, {
+          level: this.level,
+          timeRemaining: this.timeRemaining,
+        });
+        this.player.render(r.ctx);
+        this.hud.renderPauseOverlay(r.ctx);
       },
     });
 
