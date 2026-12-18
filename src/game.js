@@ -12,6 +12,7 @@ class Game {
     this.lastTime = 0;
     this.elapsedTime = 0;
     this.player = new Player();
+    this.comboSystem = new ComboSystem();
     this.menuSelectedIndex = 0;
     this.menuHoveredIndex = -1;
     this.menuButtons = this._createMenuButtons();
@@ -108,9 +109,17 @@ class Game {
     sm.register(GAME_STATES.PLAYING, {
       enter: () => {
         this.player.reset();
+        this.comboSystem.reset();
       },
       update: (dt) => {
         this.player.update(dt, this.input);
+        this.comboSystem.update(dt);
+
+        if (this.input.justPressed('Space')) {
+          if (this.comboSystem.triggerAction(this.player.x, this.player.y)) {
+            this.comboSystem.registerSuccess();
+          }
+        }
 
         if (this.input.justPressed('Escape') || this.input.justPressed('KeyP')) {
           sm.setState(GAME_STATES.PAUSED);
@@ -123,6 +132,7 @@ class Game {
         }
       },
       render: (r) => {
+        this.comboSystem.render(r.ctx);
         this.player.render(r.ctx);
       },
     });
