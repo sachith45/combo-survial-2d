@@ -17,6 +17,7 @@ class Game {
     this.timeRemaining = this.levelDuration;
     this.tutorialStep = 0;
     this.tutorialWatchTimer = 0;
+    this.introBannerTimer = 0;
     this.player = new Player();
     this.comboSystem = new ComboSystem();
     this.meters = new Meters();
@@ -50,6 +51,7 @@ class Game {
     this.timeRemaining = this.levelDuration;
     this.tutorialStep = 0;
     this.tutorialWatchTimer = 0;
+    this.introBannerTimer = 2.2;
     this.player.reset();
     this.comboSystem.reset();
     this.comboSystem.windowDuration = this.levelConfig.comboWindow;
@@ -184,6 +186,9 @@ class Game {
         }
 
         this._updateTutorialPrompts(dt);
+        if (this.introBannerTimer > 0) {
+          this.introBannerTimer = Math.max(0, this.introBannerTimer - dt);
+        }
 
         if (this.meters.lost) {
           sm.setState(GAME_STATES.GAME_OVER);
@@ -208,6 +213,7 @@ class Game {
         });
         this.player.render(r.ctx);
         this._renderTutorialPrompt(r.ctx);
+        this._renderIntroBanner(r.ctx);
       },
     });
 
@@ -395,6 +401,28 @@ class Game {
     ctx.shadowColor = CONFIG.COLORS.COMBO_ACCENT;
     ctx.shadowBlur = 10;
     ctx.fillText(text, cx, y);
+    ctx.restore();
+  }
+
+  _renderIntroBanner(ctx) {
+    if (this.introBannerTimer <= 0) return;
+    const alpha = Math.min(1, this.introBannerTimer * 1.4);
+    const cx = CONFIG.CANVAS.WIDTH / 2;
+    const cy = 112;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_PRIMARY;
+    ctx.shadowColor = CONFIG.COLORS.PLAYER;
+    ctx.shadowBlur = 14;
+    ctx.fillText(
+      `LEVEL ${this.level} — ${this.levelConfig.name.toUpperCase()}`,
+      cx,
+      cy
+    );
     ctx.restore();
   }
 

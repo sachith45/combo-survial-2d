@@ -23,9 +23,15 @@ const LEVELS = Object.freeze([
     id: 2,
     name: 'Neon Gridlock',
     duration: 60,
-    comboWindow: 2.8,
-    decayRate: 2.5,
+    comboWindow: 3.1,   // demanding while dodging, but fair
+    decayRate: 2.2,
     entities: ['blocker', 'energy_orb'],
+    blockerLanes: [
+      { axis: 'horizontal', lane: 130, x: 180, speed: 135 },
+      { axis: 'horizontal', lane: 410, x: 760, speed: -165 },
+      { axis: 'vertical', lane: 220, y: 160, speed: 125 },
+      { axis: 'vertical', lane: 740, y: 380, speed: -150 },
+    ],
     targetScore: 4000,
     tutorialPrompts: [],
   },
