@@ -20,6 +20,7 @@ class Game {
     this.player = new Player();
     this.comboSystem = new ComboSystem();
     this.meters = new Meters();
+    this.spawner = new EntitySpawner();
     this.hud = new HUD();
     this.menuSelectedIndex = 0;
     this.menuHoveredIndex = -1;
@@ -54,6 +55,7 @@ class Game {
     this.comboSystem.windowDuration = this.levelConfig.comboWindow;
     this.meters.reset();
     this.meters.decayRate = this.levelConfig.decayRate;
+    this.spawner.reset(this.levelConfig);
   }
 
   _registerStates() {
@@ -152,6 +154,7 @@ class Game {
         }
 
         this.player.update(dt, this.input);
+        this.spawner.update(dt);
         const comboBroke = this.comboSystem.update(dt);
         if (comboBroke) {
           this.meters.onComboBreak();
@@ -181,6 +184,7 @@ class Game {
         }
       },
       render: (r) => {
+        this.spawner.render(r.ctx);
         this.comboSystem.render(r.ctx);
         this.meters.render(r.ctx, this.elapsedTime);
         this.hud.renderPlayingHUD(r.ctx, {
@@ -222,6 +226,7 @@ class Game {
         }
       },
       render: (r) => {
+        this.spawner.render(r.ctx);
         this.comboSystem.render(r.ctx);
         this.meters.render(r.ctx, this.elapsedTime);
         this.hud.renderPlayingHUD(r.ctx, {
