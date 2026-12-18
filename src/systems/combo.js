@@ -108,6 +108,8 @@ class ComboSystem {
   }
 
   update(dt) {
+    let comboBroke = false;
+
     if (this.cooldownRemaining > 0) {
       this.cooldownRemaining = Math.max(0, this.cooldownRemaining - dt);
     }
@@ -119,6 +121,7 @@ class ComboSystem {
         this.combo = 0;
         this.timer = 0;
         this.multiplier = 1;
+        comboBroke = true;
         if (prevMult > 1) {
           this.tierBanner = {
             text: 'COMBO LOST • x1',
@@ -165,6 +168,8 @@ class ComboSystem {
         this.tierBanner = null;
       }
     }
+
+    return comboBroke;
   }
 
   render(ctx) {
