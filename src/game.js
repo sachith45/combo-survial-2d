@@ -25,8 +25,11 @@ class Game {
     this.pickups = new PickupSystem();
     this.hazards = new HazardSystem();
     this.zones = new SafeZoneSystem();
+    this.sequences = new SequenceChallengeSystem();
     this.effects = new EffectsSystem();
     this.hud = new HUD();
+    this.saveData = Storage.load();
+    this.fireworkTimer = 0;
     this.menuSelectedIndex = 0;
     this.menuHoveredIndex = -1;
     this.menuButtons = this._createMenuButtons();
@@ -65,6 +68,7 @@ class Game {
     this.pickups.reset();
     this.hazards.reset();
     this.zones.reset(this.levelConfig);
+    this.sequences.reset(this.levelConfig);
     this.effects.reset();
   }
 
@@ -167,11 +171,15 @@ class Game {
         }
 
         this.player.update(scaledDt, this.input);
-        this.spawner.update(scaledDt);
+        const isFinal20 =
+          this.levelConfig.escalatingFinal &&
+          this.timeRemaining <= this.levelConfig.escalatingFinal;
+        this.spawner.update(scaledDt * (isFinal20 ? 1.25 : 1));
         this.pickups.update(scaledDt, this.levelConfig, this.spawner.blockers, this.player);
         this.pickups.checkPickups(this.player, this.comboSystem, this.meters, this.effects);
         this.hazards.update(scaledDt, this.levelConfig, this.player, this.meters);
         this.zones.update(scaledDt, this.player, this.meters);
+        this.sequences.update(scaledDt, this.player, this.meters, this.effects);
         const comboBroke = this.comboSystem.update(scaledDt);
         if (comboBroke) {
           this.meters.onComboBreak();
@@ -180,6 +188,7 @@ class Game {
         this.meters.update(scaledDt);
 
         if (this.input.justPressed('Space')) {
+          this.sequences.onSpacePressed(this.player, this.comboSystem, this.meters, this.effects);
           if (this.comboSystem.triggerAction(this.player.x, this.player.y)) {
             this.comboSystem.registerSuccess(this.player.x, this.player.y - 24, 100);
             this.meters.onSuccess(this.comboSystem.multiplier);
@@ -232,6 +241,7 @@ class Game {
         this.hazards.render(r.ctx);
         this.spawner.render(r.ctx);
         this.pickups.render(r.ctx);
+        this.sequences.render(r.ctx, this.elapsedTime);
         this.effects.renderTierAura(r.ctx, this.player, this.comboSystem.multiplier, this.elapsedTime);
         this.effects.render(r.ctx);
         this.comboSystem.render(r.ctx);
@@ -291,23 +301,25 @@ class Game {
     });
 
     sm.register(GAME_STATES.LEVEL_UP, {
-      update: () => {
-        if (
-          this.input.justPressed('Digit1') ||
-          this.input.justPressed('Digit2') ||
-          this.input.justPressed('Digit3') ||
-          this.input.justPressed('Enter')
-        ) {
+      enter: () => {
+        this.saveData = Storage.load();
+      },
+      update: (dt) => {
+        this.renderer.updateMenuParticles(dt);
+        if (this.input.justPressed('Escape') || this.input.justPressed('Backspace')) {
+          sm.setState(GAME_STATES.MENU);
+          return;
+        }
+        const chosenLevel = this.hud.handleLevelSelectInput(this.input, this.saveData);
+        if (chosenLevel) {
+          this.level = chosenLevel;
+          this.resetRun();
           sm.setState(GAME_STATES.PLAYING);
         }
       },
       render: (r) => {
-        r.drawStateScreen(
-          'LEVEL UP',
-          'Choose an Upgrade',
-          ['Press [1], [2], [3], or [Enter] to Continue'],
-          CONFIG.COLORS.PROJECTILE
-        );
+        r.drawMenuParticles();
+        this.hud.renderLevelSelect(r.ctx, this.saveData);
       },
     });
 
@@ -345,10 +357,32 @@ class Game {
 
     sm.register(GAME_STATES.VICTORY, {
       enter: () => {
-        this.hud.setupEndButtons('victory');
+        const score = this.comboSystem.score;
+        const target = this.levelConfig.targetScore || 1000;
+        const stars = score >= target ? 3 : score >= target * 0.5 ? 2 : 1;
+        this.saveData = Storage.recordLevelComplete(this.level, score, stars);
+        this.fireworkTimer = 0;
+
+        if (this.level >= LEVELS.length) {
+          this.hud.setupEndButtons('gameover'); // Retry (Play Again) + Menu
+        } else {
+          this.hud.setupEndButtons('victory');
+        }
       },
-      update: () => {
+      update: (dt) => {
+        if (this.level >= LEVELS.length) {
+          this.effects.update(dt);
+          this.fireworkTimer -= dt;
+          if (this.fireworkTimer <= 0) {
+            this.fireworkTimer = 0.45;
+            const fx = 140 + Math.random() * (CONFIG.CANVAS.WIDTH - 280);
+            const fy = 90 + Math.random() * 200;
+            this.effects.emitComboBurst(fx, fy, 1 + Math.floor(Math.random() * 5));
+          }
+        }
+
         if (this.input.justPressed('KeyR')) {
+          if (this.level >= LEVELS.length) this.level = 1;
           this.resetRun();
           sm.setState(GAME_STATES.PLAYING);
           return;
@@ -364,6 +398,7 @@ class Game {
           this.resetRun();
           sm.setState(GAME_STATES.PLAYING);
         } else if (action === 'retry') {
+          if (this.level >= LEVELS.length) this.level = 1;
           this.resetRun();
           sm.setState(GAME_STATES.PLAYING);
         } else if (action === 'menu') {
@@ -371,6 +406,19 @@ class Game {
         }
       },
       render: (r) => {
+        if (this.level >= LEVELS.length) {
+          this.effects.render(r.ctx);
+          const totalScore = Storage.getTotalScore(this.saveData);
+          const rank =
+            totalScore >= 30000
+              ? 'S-RANK: NEON LEGEND'
+              : totalScore >= 18000
+                ? 'A-RANK: CYBER ACE'
+                : 'B-RANK: SURVIVOR';
+          this.hud.renderFinalVictoryScreen(r.ctx, { totalScore, rank });
+          return;
+        }
+
         const score = this.comboSystem.score;
         const target = this.levelConfig.targetScore || 1000;
         const stars = score >= target ? 3 : score >= target * 0.5 ? 2 : 1;

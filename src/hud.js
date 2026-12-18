@@ -14,6 +14,10 @@ class HUD {
     this.endSelectedIndex = 0;
     this.endHoveredIndex = -1;
 
+    this.levelCards = this._createLevelCards();
+    this.levelSelectedIndex = 0;
+    this.levelHoveredIndex = -1;
+
     this.topButtons = [
       { id: 'pause', label: 'II', x: CONFIG.CANVAS.WIDTH - 96, y: 82, w: 34, h: 28 },
       { id: 'restart', label: '↻', x: CONFIG.CANVAS.WIDTH - 56, y: 82, w: 34, h: 28 },
@@ -33,6 +37,148 @@ class HUD {
       { id: 'restart', label: 'RESTART', x: btnX, y: startY + (btnH + gap), w: btnW, h: btnH },
       { id: 'menu', label: 'MENU', x: btnX, y: startY + (btnH + gap) * 2, w: btnW, h: btnH },
     ];
+  }
+
+  _createLevelCards() {
+    const cardW = 152;
+    const cardH = 210;
+    const gap = 18;
+    const totalW = cardW * 5 + gap * 4;
+    const startX = CONFIG.CANVAS.WIDTH / 2 - totalW / 2;
+    const y = 165;
+
+    return LEVELS.map((lvl, i) => ({
+      levelId: lvl.id,
+      name: lvl.name,
+      x: startX + i * (cardW + gap),
+      y,
+      w: cardW,
+      h: cardH,
+    }));
+  }
+
+  handleLevelSelectInput(input, saveData) {
+    if (input.justPressed('ArrowLeft') || input.justPressed('KeyA')) {
+      this.levelSelectedIndex =
+        (this.levelSelectedIndex - 1 + this.levelCards.length) % this.levelCards.length;
+    } else if (input.justPressed('ArrowRight') || input.justPressed('KeyD')) {
+      this.levelSelectedIndex = (this.levelSelectedIndex + 1) % this.levelCards.length;
+    }
+
+    const mx = input.mouse.x;
+    const my = input.mouse.y;
+    this.levelHoveredIndex = -1;
+    for (let i = 0; i < this.levelCards.length; i++) {
+      const c = this.levelCards[i];
+      if (mx >= c.x && mx <= c.x + c.w && my >= c.y && my <= c.y + c.h) {
+        this.levelHoveredIndex = i;
+        this.levelSelectedIndex = i;
+        break;
+      }
+    }
+
+    const activateKey = input.justPressed('Enter') || input.justPressed('Space');
+    const activateMouse = this.levelHoveredIndex !== -1 && input.wasMouseJustPressed();
+    if (activateKey || activateMouse) {
+      const card = this.levelCards[this.levelSelectedIndex];
+      if (card.levelId <= saveData.unlockedLevel) {
+        return card.levelId;
+      }
+    }
+    return null;
+  }
+
+  renderLevelSelect(ctx, saveData) {
+    const cx = CONFIG.CANVAS.WIDTH / 2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '800 38px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_PRIMARY;
+    ctx.shadowColor = CONFIG.COLORS.PLAYER;
+    ctx.shadowBlur = 14;
+    ctx.fillText('LEVEL SELECT', cx, 86);
+    ctx.shadowBlur = 0;
+
+    this.levelCards.forEach((card, i) => {
+      const unlocked = card.levelId <= saveData.unlockedLevel;
+      const active = i === this.levelSelectedIndex || i === this.levelHoveredIndex;
+      const best = saveData.bestScores[card.levelId] || 0;
+      const stars = saveData.stars[card.levelId] || 0;
+
+      ctx.save();
+      ctx.fillStyle = unlocked
+        ? active
+          ? 'rgba(76, 201, 240, 0.16)'
+          : 'rgba(18, 22, 34, 0.9)'
+        : 'rgba(12, 14, 22, 0.7)';
+      ctx.strokeStyle = unlocked && active ? CONFIG.COLORS.PLAYER : '#2b344d';
+      ctx.lineWidth = unlocked && active ? 2.5 : 1.5;
+      if (unlocked && active) {
+        ctx.shadowColor = CONFIG.COLORS.PLAYER;
+        ctx.shadowBlur = 14;
+      }
+      ctx.beginPath();
+      ctx.roundRect(card.x, card.y, card.w, card.h, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      const cardCx = card.x + card.w / 2;
+      ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = unlocked ? CONFIG.COLORS.PLAYER : CONFIG.COLORS.TEXT_MUTED;
+      ctx.fillText(`LVL ${card.levelId}`, cardCx, card.y + 36);
+
+      ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = unlocked ? CONFIG.COLORS.TEXT_PRIMARY : CONFIG.COLORS.TEXT_MUTED;
+      ctx.fillText(card.name, cardCx, card.y + 66);
+
+      if (unlocked) {
+        ctx.font = '700 20px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = CONFIG.COLORS.PROJECTILE;
+        ctx.fillText('★'.repeat(stars) + '☆'.repeat(3 - stars), cardCx, card.y + 114);
+
+        ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = CONFIG.COLORS.TEXT_MUTED;
+        ctx.fillText(`BEST: ${best.toLocaleString()}`, cardCx, card.y + 158);
+      } else {
+        ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+        ctx.fillStyle = CONFIG.COLORS.TEXT_MUTED;
+        ctx.fillText('🔒', cardCx, card.y + 124);
+      }
+      ctx.restore();
+    });
+
+    ctx.font = '500 14px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_MUTED;
+    ctx.fillText('A/D or Arrows to Choose • Enter/Click to Play • Esc for Menu', cx, 456);
+    ctx.restore();
+  }
+
+  renderFinalVictoryScreen(ctx, { totalScore, rank }) {
+    const cx = CONFIG.CANVAS.WIDTH / 2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '800 44px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.PROJECTILE;
+    ctx.shadowColor = CONFIG.COLORS.PROJECTILE;
+    ctx.shadowBlur = 18;
+    ctx.fillText('CAMPAIGN COMPLETE!', cx, 114);
+    ctx.shadowBlur = 0;
+
+    ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.COMBO_ACCENT;
+    ctx.fillText(rank, cx, 180);
+
+    ctx.font = '700 30px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_PRIMARY;
+    ctx.fillText(`TOTAL SCORE: ${totalScore.toLocaleString()}`, cx, 250);
+
+    this._renderEndButtons(ctx, CONFIG.COLORS.PROJECTILE);
+    ctx.restore();
   }
 
   resetPauseSelection() {

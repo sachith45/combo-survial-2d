@@ -70,6 +70,32 @@ const LEVELS = Object.freeze([
     targetScore: 12000,
     tutorialPrompts: [],
   },
+  {
+    id: 5,
+    name: 'Singularity',
+    duration: 75,
+    comboWindow: 2.0,
+    decayRate: 3.0,
+    entities: [
+      'blocker',
+      'energy_orb',
+      'hazard_tile',
+      'shrinking_zone',
+      'shifting_zone',
+      'sequence',
+    ],
+    riskRewardOrbs: true,
+    escalatingFinal: 20,
+    blockerLanes: [
+      { axis: 'horizontal', lane: 115, x: 160, speed: 235 },
+      { axis: 'horizontal', lane: 270, x: 780, speed: -260 },
+      { axis: 'horizontal', lane: 425, x: 220, speed: 245 },
+      { axis: 'vertical', lane: 190, y: 150, speed: 225 },
+      { axis: 'vertical', lane: 770, y: 390, speed: -250 },
+    ],
+    targetScore: 18000,
+    tutorialPrompts: [],
+  },
 ]);
 
 function getLevelConfig(levelNumber) {
