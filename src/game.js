@@ -168,6 +168,21 @@ class Game {
           }
         }
 
+        // Collision: Player vs Blockers
+        if (!this.player.isInvulnerable()) {
+          const playerSprite = this.player.getCurrentSprite();
+          for (const blocker of this.spawner.blockers) {
+            if (checkSpriteCollision(this.player, playerSprite, blocker, SPRITES.blocker)) {
+              this.meters.applyHit(20);
+              this.comboSystem.breakCombo();
+              this.player.applyKnockback(blocker.x, blocker.y, 380);
+              this.renderer.triggerShake(10, 0.25);
+              this.renderer.triggerFlash(CONFIG.COLORS.ENEMY_BASE, 0.22);
+              break;
+            }
+          }
+        }
+
         this._updateTutorialPrompts(dt);
 
         if (this.meters.lost) {
@@ -405,13 +420,17 @@ class Game {
 
   update(dt) {
     this.elapsedTime += dt;
+    this.renderer.updateEffects(dt);
     this.stateManager.update(dt);
     this.input.endFrame();
   }
 
   render() {
     this.renderer.clear();
+    this.renderer.beginShake();
     this.renderer.drawNeonGrid(this.elapsedTime);
     this.stateManager.render(this.renderer);
+    this.renderer.endShake();
+    this.renderer.drawFlash();
   }
 }

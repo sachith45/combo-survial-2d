@@ -10,7 +10,56 @@ class Renderer {
     this.logicalWidth = CONFIG.CANVAS.WIDTH;
     this.logicalHeight = CONFIG.CANVAS.HEIGHT;
     this.menuParticles = this._createMenuParticles(36);
+    this.shakeTimer = 0;
+    this.shakeMagnitude = 0;
+    this.flashTimer = 0;
+    this.flashDuration = 0;
+    this.flashColor = CONFIG.COLORS.ENEMY_BASE;
     this.resize();
+  }
+
+  triggerShake(magnitude = 10, duration = 0.25) {
+    this.shakeMagnitude = Math.max(this.shakeMagnitude, magnitude);
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+  }
+
+  triggerFlash(color = CONFIG.COLORS.ENEMY_BASE, duration = 0.22) {
+    this.flashColor = color;
+    this.flashDuration = duration;
+    this.flashTimer = duration;
+  }
+
+  updateEffects(dt) {
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      if (this.shakeTimer === 0) this.shakeMagnitude = 0;
+    }
+    if (this.flashTimer > 0) {
+      this.flashTimer = Math.max(0, this.flashTimer - dt);
+    }
+  }
+
+  beginShake() {
+    if (this.shakeTimer <= 0) return;
+    const ox = (Math.random() * 2 - 1) * this.shakeMagnitude;
+    const oy = (Math.random() * 2 - 1) * this.shakeMagnitude;
+    this.ctx.save();
+    this.ctx.translate(ox, oy);
+  }
+
+  endShake() {
+    if (this.shakeTimer <= 0) return;
+    this.ctx.restore();
+  }
+
+  drawFlash() {
+    if (this.flashTimer <= 0 || this.flashDuration <= 0) return;
+    const alpha = (this.flashTimer / this.flashDuration) * 0.35;
+    this.ctx.save();
+    this.ctx.globalAlpha = alpha;
+    this.ctx.fillStyle = this.flashColor;
+    this.ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    this.ctx.restore();
   }
 
   _createMenuParticles(count) {
