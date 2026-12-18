@@ -53,6 +53,23 @@ const LEVELS = Object.freeze([
     targetScore: 8000,
     tutorialPrompts: [],
   },
+  {
+    id: 4,
+    name: 'Collapse',
+    duration: 70,
+    comboWindow: 2.2,
+    decayRate: 2.8,
+    entities: ['blocker', 'energy_orb', 'hazard_tile', 'shrinking_zone'],
+    riskRewardOrbs: true,
+    blockerLanes: [
+      { axis: 'horizontal', lane: 140, x: 160, speed: 185 },
+      { axis: 'horizontal', lane: 400, x: 780, speed: -210 },
+      { axis: 'vertical', lane: 240, y: 160, speed: 175 },
+      { axis: 'vertical', lane: 720, y: 380, speed: -195 },
+    ],
+    targetScore: 12000,
+    tutorialPrompts: [],
+  },
 ]);
 
 function getLevelConfig(levelNumber) {

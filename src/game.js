@@ -24,6 +24,7 @@ class Game {
     this.spawner = new EntitySpawner();
     this.pickups = new PickupSystem();
     this.hazards = new HazardSystem();
+    this.zones = new SafeZoneSystem();
     this.effects = new EffectsSystem();
     this.hud = new HUD();
     this.menuSelectedIndex = 0;
@@ -63,6 +64,7 @@ class Game {
     this.spawner.reset(this.levelConfig);
     this.pickups.reset();
     this.hazards.reset();
+    this.zones.reset(this.levelConfig);
     this.effects.reset();
   }
 
@@ -169,6 +171,7 @@ class Game {
         this.pickups.update(scaledDt, this.levelConfig, this.spawner.blockers, this.player);
         this.pickups.checkPickups(this.player, this.comboSystem, this.meters, this.effects);
         this.hazards.update(scaledDt, this.levelConfig, this.player, this.meters);
+        this.zones.update(scaledDt, this.player, this.meters);
         const comboBroke = this.comboSystem.update(scaledDt);
         if (comboBroke) {
           this.meters.onComboBreak();
@@ -225,6 +228,7 @@ class Game {
         }
       },
       render: (r) => {
+        this.zones.render(r.ctx, this.elapsedTime);
         this.hazards.render(r.ctx);
         this.spawner.render(r.ctx);
         this.pickups.render(r.ctx);
@@ -272,6 +276,7 @@ class Game {
         }
       },
       render: (r) => {
+        this.zones.render(r.ctx, this.elapsedTime);
         this.hazards.render(r.ctx);
         this.spawner.render(r.ctx);
         this.comboSystem.render(r.ctx);
