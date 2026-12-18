@@ -10,7 +10,7 @@
   }
 
   const renderer = new Renderer(canvas);
-  const input = new Input();
+  const input = new Input(canvas);
   const game = new Game(renderer, input);
 
   window.addEventListener('resize', () => renderer.resize());
