@@ -1,6 +1,6 @@
 /**
  * main.js
- * Entry point: initializes canvas and boots the game loop.
+ * Entry point: initializes canvas, input, and boots the game loop.
  */
 
 (() => {
@@ -10,7 +10,8 @@
   }
 
   const renderer = new Renderer(canvas);
-  const game = new Game(renderer);
+  const input = new Input();
+  const game = new Game(renderer, input);
 
   window.addEventListener('resize', () => renderer.resize());
   game.start();

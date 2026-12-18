@@ -115,4 +115,39 @@ class Renderer {
     ctx.fillText('960×540 LOGICAL • DPR SCALED • LOOP ACTIVE', cx, cy + 28);
     ctx.restore();
   }
+
+  /**
+   * Renders a labeled state screen with key prompts.
+   */
+  drawStateScreen(label, subtitle, prompts = [], accentColor = CONFIG.COLORS.PLAYER) {
+    const ctx = this.ctx;
+    const cx = this.logicalWidth / 2;
+    const cy = this.logicalHeight / 2;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // State badge
+    ctx.font = '700 42px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_PRIMARY;
+    ctx.shadowColor = accentColor;
+    ctx.shadowBlur = 14;
+    ctx.fillText(label, cx, cy - 46);
+
+    // Subtitle
+    ctx.shadowBlur = 0;
+    ctx.font = '500 18px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = accentColor;
+    ctx.fillText(subtitle, cx, cy - 6);
+
+    // Key prompts
+    ctx.font = '500 15px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_MUTED;
+    prompts.forEach((line, i) => {
+      ctx.fillText(line, cx, cy + 38 + i * 26);
+    });
+
+    ctx.restore();
+  }
 }
