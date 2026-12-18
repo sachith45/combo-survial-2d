@@ -41,7 +41,7 @@ const LEVELS = Object.freeze([
     duration: 75,
     comboWindow: 2.6,
     decayRate: 3.0,
-    entities: ['blocker', 'energy_orb'],
+    entities: ['blocker', 'energy_orb', 'hazard_tile'],
     riskRewardOrbs: true,
     blockerLanes: [
       { axis: 'horizontal', lane: 115, x: 140, speed: 195 },

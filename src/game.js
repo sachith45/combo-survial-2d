@@ -23,6 +23,7 @@ class Game {
     this.meters = new Meters();
     this.spawner = new EntitySpawner();
     this.pickups = new PickupSystem();
+    this.hazards = new HazardSystem();
     this.effects = new EffectsSystem();
     this.hud = new HUD();
     this.menuSelectedIndex = 0;
@@ -61,6 +62,7 @@ class Game {
     this.meters.decayRate = this.levelConfig.decayRate;
     this.spawner.reset(this.levelConfig);
     this.pickups.reset();
+    this.hazards.reset();
     this.effects.reset();
   }
 
@@ -166,6 +168,7 @@ class Game {
         this.spawner.update(scaledDt);
         this.pickups.update(scaledDt, this.levelConfig, this.spawner.blockers, this.player);
         this.pickups.checkPickups(this.player, this.comboSystem, this.meters, this.effects);
+        this.hazards.update(scaledDt, this.levelConfig, this.player, this.meters);
         const comboBroke = this.comboSystem.update(scaledDt);
         if (comboBroke) {
           this.meters.onComboBreak();
@@ -222,6 +225,7 @@ class Game {
         }
       },
       render: (r) => {
+        this.hazards.render(r.ctx);
         this.spawner.render(r.ctx);
         this.pickups.render(r.ctx);
         this.effects.renderTierAura(r.ctx, this.player, this.comboSystem.multiplier, this.elapsedTime);
@@ -268,6 +272,7 @@ class Game {
         }
       },
       render: (r) => {
+        this.hazards.render(r.ctx);
         this.spawner.render(r.ctx);
         this.comboSystem.render(r.ctx);
         this.meters.render(r.ctx, this.elapsedTime);
