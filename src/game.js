@@ -12,8 +12,11 @@ class Game {
     this.lastTime = 0;
     this.elapsedTime = 0;
     this.level = 1;
-    this.levelDuration = 90;
+    this.levelConfig = getLevelConfig(this.level);
+    this.levelDuration = this.levelConfig.duration;
     this.timeRemaining = this.levelDuration;
+    this.tutorialStep = 0;
+    this.tutorialWatchTimer = 0;
     this.player = new Player();
     this.comboSystem = new ComboSystem();
     this.meters = new Meters();
@@ -41,10 +44,16 @@ class Game {
   }
 
   resetRun() {
+    this.levelConfig = getLevelConfig(this.level);
+    this.levelDuration = this.levelConfig.duration;
     this.timeRemaining = this.levelDuration;
+    this.tutorialStep = 0;
+    this.tutorialWatchTimer = 0;
     this.player.reset();
     this.comboSystem.reset();
+    this.comboSystem.windowDuration = this.levelConfig.comboWindow;
     this.meters.reset();
+    this.meters.decayRate = this.levelConfig.decayRate;
   }
 
   _registerStates() {
@@ -156,6 +165,8 @@ class Game {
           }
         }
 
+        this._updateTutorialPrompts(dt);
+
         if (this.meters.lost) {
           sm.setState(GAME_STATES.GAME_OVER);
           return;
@@ -177,6 +188,7 @@ class Game {
           timeRemaining: this.timeRemaining,
         });
         this.player.render(r.ctx);
+        this._renderTutorialPrompt(r.ctx);
       },
     });
 
@@ -277,6 +289,55 @@ class Game {
         );
       },
     });
+  }
+
+  _updateTutorialPrompts(dt) {
+    const prompts = this.levelConfig.tutorialPrompts || [];
+    if (this.tutorialStep >= prompts.length) return;
+
+    if (this.tutorialStep === 0) {
+      const moved =
+        this.input.isDown('KeyW') ||
+        this.input.isDown('KeyA') ||
+        this.input.isDown('KeyS') ||
+        this.input.isDown('KeyD') ||
+        this.input.isDown('ArrowUp') ||
+        this.input.isDown('ArrowDown') ||
+        this.input.isDown('ArrowLeft') ||
+        this.input.isDown('ArrowRight');
+      if (moved) {
+        this.tutorialStep = 1;
+      }
+    } else if (this.tutorialStep === 1) {
+      if (this.input.justPressed('Space')) {
+        this.tutorialStep = 2;
+        this.tutorialWatchTimer = 3.5;
+      }
+    } else if (this.tutorialStep === 2) {
+      this.tutorialWatchTimer -= dt;
+      if (this.tutorialWatchTimer <= 0) {
+        this.tutorialStep = 3;
+      }
+    }
+  }
+
+  _renderTutorialPrompt(ctx) {
+    const prompts = this.levelConfig.tutorialPrompts || [];
+    if (this.tutorialStep >= prompts.length) return;
+
+    const text = prompts[this.tutorialStep];
+    const cx = CONFIG.CANVAS.WIDTH / 2;
+    const y = CONFIG.CANVAS.HEIGHT - 44;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 18px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.COMBO_ACCENT;
+    ctx.shadowColor = CONFIG.COLORS.COMBO_ACCENT;
+    ctx.shadowBlur = 10;
+    ctx.fillText(text, cx, y);
+    ctx.restore();
   }
 
   start() {
