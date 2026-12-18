@@ -255,38 +255,76 @@ class Game {
     });
 
     sm.register(GAME_STATES.GAME_OVER, {
+      enter: () => {
+        this.hud.setupEndButtons('gameover');
+      },
       update: () => {
-        if (this.input.justPressed('KeyR') || this.input.justPressed('Enter')) {
+        if (this.input.justPressed('KeyR')) {
+          this.resetRun();
           sm.setState(GAME_STATES.PLAYING);
-        } else if (this.input.justPressed('KeyM')) {
+          return;
+        }
+        if (this.input.justPressed('KeyM')) {
+          sm.setState(GAME_STATES.MENU);
+          return;
+        }
+
+        const action = this.hud.handleEndInput(this.input);
+        if (action === 'retry') {
+          this.resetRun();
+          sm.setState(GAME_STATES.PLAYING);
+        } else if (action === 'menu') {
           sm.setState(GAME_STATES.MENU);
         }
       },
       render: (r) => {
-        r.drawStateScreen(
-          'GAME OVER',
-          'You Were Overwhelmed',
-          ['Press [R] or [Enter] to Retry', 'Press [M] for Menu'],
-          CONFIG.COLORS.ENEMY_BASE
-        );
+        const cause = this.meters.lost ? 'Safety Meter Depleted (0%)' : 'Arena Overwhelmed';
+        this.hud.renderGameOverScreen(r.ctx, {
+          cause,
+          score: this.comboSystem.score,
+        });
       },
     });
 
     sm.register(GAME_STATES.VICTORY, {
+      enter: () => {
+        this.hud.setupEndButtons('victory');
+      },
       update: () => {
         if (this.input.justPressed('KeyR')) {
+          this.resetRun();
           sm.setState(GAME_STATES.PLAYING);
-        } else if (this.input.justPressed('Enter') || this.input.justPressed('KeyM')) {
+          return;
+        }
+        if (this.input.justPressed('KeyM')) {
+          sm.setState(GAME_STATES.MENU);
+          return;
+        }
+
+        const action = this.hud.handleEndInput(this.input);
+        if (action === 'next') {
+          this.level = Math.min(LEVELS.length, this.level + 1);
+          this.resetRun();
+          sm.setState(GAME_STATES.PLAYING);
+        } else if (action === 'retry') {
+          this.resetRun();
+          sm.setState(GAME_STATES.PLAYING);
+        } else if (action === 'menu') {
           sm.setState(GAME_STATES.MENU);
         }
       },
       render: (r) => {
-        r.drawStateScreen(
-          'VICTORY',
-          'Arena Cleared!',
-          ['Press [R] to Play Again', 'Press [Enter] or [M] for Menu'],
-          CONFIG.COLORS.COMBO_ACCENT
-        );
+        const score = this.comboSystem.score;
+        const target = this.levelConfig.targetScore || 1000;
+        const stars = score >= target ? 3 : score >= target * 0.5 ? 2 : 1;
+
+        this.hud.renderVictoryScreen(r.ctx, {
+          level: this.level,
+          score,
+          maxCombo: this.comboSystem.maxCombo,
+          timeSeconds: this.levelDuration,
+          stars,
+        });
       },
     });
   }

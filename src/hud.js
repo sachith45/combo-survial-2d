@@ -10,6 +10,10 @@ class HUD {
     this.pauseSelectedIndex = 0;
     this.pauseHoveredIndex = -1;
 
+    this.endButtons = [];
+    this.endSelectedIndex = 0;
+    this.endHoveredIndex = -1;
+
     this.topButtons = [
       { id: 'pause', label: 'II', x: CONFIG.CANVAS.WIDTH - 96, y: 82, w: 34, h: 28 },
       { id: 'restart', label: '↻', x: CONFIG.CANVAS.WIDTH - 56, y: 82, w: 34, h: 28 },
@@ -174,5 +178,161 @@ class HUD {
     ctx.fillStyle = CONFIG.COLORS.TEXT_MUTED;
     ctx.fillText('P / Esc: Resume  •  R: Restart  •  M: Menu', cx, 468);
     ctx.restore();
+  }
+
+  setupEndButtons(type) {
+    const btnW = 160;
+    const btnH = 44;
+    const gap = 20;
+    const y = 396;
+    const cx = CONFIG.CANVAS.WIDTH / 2;
+
+    if (type === 'victory') {
+      const totalW = btnW * 3 + gap * 2;
+      const startX = cx - totalW / 2;
+      this.endButtons = [
+        { id: 'next', label: 'NEXT', x: startX, y, w: btnW, h: btnH },
+        { id: 'retry', label: 'RETRY', x: startX + btnW + gap, y, w: btnW, h: btnH },
+        { id: 'menu', label: 'MENU', x: startX + (btnW + gap) * 2, y, w: btnW, h: btnH },
+      ];
+    } else {
+      const totalW = btnW * 2 + gap;
+      const startX = cx - totalW / 2;
+      this.endButtons = [
+        { id: 'retry', label: 'RETRY', x: startX, y, w: btnW, h: btnH },
+        { id: 'menu', label: 'MENU', x: startX + btnW + gap, y, w: btnW, h: btnH },
+      ];
+    }
+    this.endSelectedIndex = 0;
+    this.endHoveredIndex = -1;
+  }
+
+  handleEndInput(input) {
+    if (this.endButtons.length === 0) return null;
+
+    if (input.justPressed('ArrowLeft') || input.justPressed('KeyA')) {
+      this.endSelectedIndex =
+        (this.endSelectedIndex - 1 + this.endButtons.length) % this.endButtons.length;
+    } else if (input.justPressed('ArrowRight') || input.justPressed('KeyD')) {
+      this.endSelectedIndex = (this.endSelectedIndex + 1) % this.endButtons.length;
+    }
+
+    const mx = input.mouse.x;
+    const my = input.mouse.y;
+    this.endHoveredIndex = -1;
+    for (let i = 0; i < this.endButtons.length; i++) {
+      const b = this.endButtons[i];
+      if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
+        this.endHoveredIndex = i;
+        this.endSelectedIndex = i;
+        break;
+      }
+    }
+
+    const activateKey = input.justPressed('Enter') || input.justPressed('Space');
+    const activateMouse = this.endHoveredIndex !== -1 && input.wasMouseJustPressed();
+    if (activateKey || activateMouse) {
+      return this.endButtons[this.endSelectedIndex].id;
+    }
+    return null;
+  }
+
+  renderVictoryScreen(ctx, { level, score, maxCombo, timeSeconds, stars }) {
+    const cx = CONFIG.CANVAS.WIDTH / 2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '800 40px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.COMBO_ACCENT;
+    ctx.shadowColor = CONFIG.COLORS.COMBO_ACCENT;
+    ctx.shadowBlur = 16;
+    ctx.fillText(`LEVEL ${level} COMPLETE`, cx, 108);
+    ctx.shadowBlur = 0;
+
+    // Star rating
+    const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    ctx.font = '700 36px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.PROJECTILE;
+    ctx.fillText(starStr, cx, 168);
+
+    // Stats card
+    ctx.fillStyle = 'rgba(18, 22, 34, 0.88)';
+    ctx.strokeStyle = '#2b344d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx - 210, 210, 420, 146, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    const rows = [
+      ['FINAL SCORE', score.toLocaleString()],
+      ['MAX COMBO', `x${maxCombo}`],
+      ['TIME', `${timeSeconds}s`],
+    ];
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    rows.forEach(([label, val], i) => {
+      const y = 244 + i * 38;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = CONFIG.COLORS.TEXT_MUTED;
+      ctx.fillText(label, cx - 170, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = CONFIG.COLORS.TEXT_PRIMARY;
+      ctx.fillText(val, cx + 170, y);
+    });
+
+    this._renderEndButtons(ctx, CONFIG.COLORS.COMBO_ACCENT);
+    ctx.restore();
+  }
+
+  renderGameOverScreen(ctx, { cause, score }) {
+    const cx = CONFIG.CANVAS.WIDTH / 2;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.font = '800 42px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.ENEMY_BASE;
+    ctx.shadowColor = CONFIG.COLORS.ENEMY_BASE;
+    ctx.shadowBlur = 16;
+    ctx.fillText('GAME OVER', cx, 128);
+    ctx.shadowBlur = 0;
+
+    ctx.font = '600 18px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_MUTED;
+    ctx.fillText(cause, cx, 184);
+
+    ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = CONFIG.COLORS.TEXT_PRIMARY;
+    ctx.fillText(`FINAL SCORE: ${score.toLocaleString()}`, cx, 260);
+
+    this._renderEndButtons(ctx, CONFIG.COLORS.ENEMY_BASE);
+    ctx.restore();
+  }
+
+  _renderEndButtons(ctx, accentColor) {
+    this.endButtons.forEach((btn, i) => {
+      const active = i === this.endSelectedIndex || i === this.endHoveredIndex;
+      ctx.save();
+      ctx.fillStyle = active ? 'rgba(76, 201, 240, 0.16)' : 'rgba(18, 22, 34, 0.9)';
+      ctx.strokeStyle = active ? accentColor : '#2b344d';
+      ctx.lineWidth = active ? 2.5 : 1.5;
+      if (active) {
+        ctx.shadowColor = accentColor;
+        ctx.shadowBlur = 14;
+      }
+      ctx.beginPath();
+      ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.shadowBlur = 0;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = '700 17px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = active ? CONFIG.COLORS.TEXT_PRIMARY : CONFIG.COLORS.TEXT_MUTED;
+      ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h / 2);
+      ctx.restore();
+    });
   }
 }
