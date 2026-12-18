@@ -11,49 +11,96 @@ class Game {
     this.running = false;
     this.lastTime = 0;
     this.elapsedTime = 0;
+    this.menuSelectedIndex = 0;
+    this.menuHoveredIndex = -1;
+    this.menuButtons = this._createMenuButtons();
     this._loop = this._loop.bind(this);
 
     this._registerStates();
+  }
+
+  _createMenuButtons() {
+    const btnW = 280;
+    const btnH = 52;
+    const btnX = CONFIG.CANVAS.WIDTH / 2 - btnW / 2;
+    const startY = 230;
+    const gap = 18;
+
+    return [
+      { label: 'PLAY', x: btnX, y: startY, w: btnW, h: btnH, target: GAME_STATES.PLAYING },
+      { label: 'LEVEL SELECT', x: btnX, y: startY + (btnH + gap), w: btnW, h: btnH, target: GAME_STATES.LEVEL_UP },
+      { label: 'HOW TO PLAY', x: btnX, y: startY + (btnH + gap) * 2, w: btnW, h: btnH, target: GAME_STATES.TUTORIAL },
+    ];
   }
 
   _registerStates() {
     const sm = this.stateManager;
 
     sm.register(GAME_STATES.MENU, {
-      enter: () => {},
+      enter: () => {
+        this.menuSelectedIndex = 0;
+        this.menuHoveredIndex = -1;
+      },
       exit: () => {},
-      update: () => {
-        if (this.input.justPressed('Enter') || this.input.justPressed('Space')) {
-          sm.setState(GAME_STATES.PLAYING);
-        } else if (this.input.justPressed('KeyT')) {
-          sm.setState(GAME_STATES.TUTORIAL);
+      update: (dt) => {
+        this.renderer.updateMenuParticles(dt);
+
+        // Keyboard navigation
+        if (this.input.justPressed('ArrowUp') || this.input.justPressed('KeyW')) {
+          this.menuSelectedIndex =
+            (this.menuSelectedIndex - 1 + this.menuButtons.length) % this.menuButtons.length;
+        } else if (this.input.justPressed('ArrowDown') || this.input.justPressed('KeyS')) {
+          this.menuSelectedIndex =
+            (this.menuSelectedIndex + 1) % this.menuButtons.length;
+        }
+
+        // Mouse hover detection
+        const mx = this.input.mouse.x;
+        const my = this.input.mouse.y;
+        this.menuHoveredIndex = -1;
+        for (let i = 0; i < this.menuButtons.length; i++) {
+          const b = this.menuButtons[i];
+          if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
+            this.menuHoveredIndex = i;
+            this.menuSelectedIndex = i;
+            break;
+          }
+        }
+
+        // Activate via keyboard or mouse click
+        const activateKeyboard =
+          this.input.justPressed('Enter') || this.input.justPressed('Space');
+        const activateMouse =
+          this.menuHoveredIndex !== -1 && this.input.wasMouseJustPressed();
+
+        if (activateKeyboard || activateMouse) {
+          const chosen = this.menuButtons[this.menuSelectedIndex];
+          if (chosen) {
+            sm.setState(chosen.target);
+          }
         }
       },
       render: (r) => {
-        r.drawStateScreen(
-          'MENU',
-          'COMBO SURVIVAL 2D',
-          ['Press [Enter] or [Space] to Play', 'Press [T] for Tutorial'],
-          CONFIG.COLORS.PLAYER
+        r.drawMenu(
+          this.elapsedTime,
+          this.menuButtons,
+          this.menuSelectedIndex,
+          this.menuHoveredIndex
         );
       },
     });
 
     sm.register(GAME_STATES.TUTORIAL, {
-      update: () => {
+      update: (dt) => {
+        this.renderer.updateMenuParticles(dt);
         if (this.input.justPressed('Enter') || this.input.justPressed('Space')) {
           sm.setState(GAME_STATES.PLAYING);
-        } else if (this.input.justPressed('Escape')) {
+        } else if (this.input.justPressed('Escape') || this.input.justPressed('Backspace')) {
           sm.setState(GAME_STATES.MENU);
         }
       },
       render: (r) => {
-        r.drawStateScreen(
-          'TUTORIAL',
-          'WASD to Move • Mouse to Aim • Space to Dash',
-          ['Press [Enter] or [Space] to Start', 'Press [Esc] to return to Menu'],
-          CONFIG.COLORS.COMBO_ACCENT
-        );
+        r.drawHowToPlay();
       },
     });
 
