@@ -11,6 +11,7 @@ class Game {
     this.running = false;
     this.lastTime = 0;
     this.elapsedTime = 0;
+    this.player = new Player();
     this.menuSelectedIndex = 0;
     this.menuHoveredIndex = -1;
     this.menuButtons = this._createMenuButtons();
@@ -105,7 +106,12 @@ class Game {
     });
 
     sm.register(GAME_STATES.PLAYING, {
-      update: () => {
+      enter: () => {
+        this.player.reset();
+      },
+      update: (dt) => {
+        this.player.update(dt, this.input);
+
         if (this.input.justPressed('Escape') || this.input.justPressed('KeyP')) {
           sm.setState(GAME_STATES.PAUSED);
         } else if (this.input.justPressed('KeyL')) {
@@ -117,15 +123,7 @@ class Game {
         }
       },
       render: (r) => {
-        r.drawStateScreen(
-          'PLAYING',
-          'Arena Active',
-          [
-            'Press [P] or [Esc] to Pause',
-            'Press [L] Level Up • [G] Game Over • [V] Victory',
-          ],
-          CONFIG.COLORS.PLAYER
-        );
+        this.player.render(r.ctx);
       },
     });
 
