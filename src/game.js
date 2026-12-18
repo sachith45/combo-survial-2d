@@ -117,7 +117,7 @@ class Game {
 
         if (this.input.justPressed('Space')) {
           if (this.comboSystem.triggerAction(this.player.x, this.player.y)) {
-            this.comboSystem.registerSuccess();
+            this.comboSystem.registerSuccess(this.player.x, this.player.y - 24, 100);
           }
         }
 
