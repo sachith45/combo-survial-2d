@@ -22,6 +22,7 @@ class Game {
     this.comboSystem = new ComboSystem();
     this.meters = new Meters();
     this.spawner = new EntitySpawner();
+    this.effects = new EffectsSystem();
     this.hud = new HUD();
     this.menuSelectedIndex = 0;
     this.menuHoveredIndex = -1;
@@ -58,6 +59,7 @@ class Game {
     this.meters.reset();
     this.meters.decayRate = this.levelConfig.decayRate;
     this.spawner.reset(this.levelConfig);
+    this.effects.reset();
   }
 
   _registerStates() {
@@ -148,25 +150,32 @@ class Game {
           return;
         }
 
-        this.timeRemaining -= dt;
+        this.effects.update(dt);
+        const scaledDt = dt * this.effects.getTimeScale();
+
+        this.timeRemaining -= scaledDt;
         if (this.timeRemaining <= 0) {
           this.timeRemaining = 0;
           sm.setState(GAME_STATES.VICTORY);
           return;
         }
 
-        this.player.update(dt, this.input);
-        this.spawner.update(dt);
-        const comboBroke = this.comboSystem.update(dt);
+        this.player.update(scaledDt, this.input);
+        this.spawner.update(scaledDt);
+        const comboBroke = this.comboSystem.update(scaledDt);
         if (comboBroke) {
           this.meters.onComboBreak();
+          this.effects.triggerComboBroken(this.player.x, this.player.y);
         }
-        this.meters.update(dt);
+        this.meters.update(scaledDt);
 
         if (this.input.justPressed('Space')) {
           if (this.comboSystem.triggerAction(this.player.x, this.player.y)) {
             this.comboSystem.registerSuccess(this.player.x, this.player.y - 24, 100);
             this.meters.onSuccess(this.comboSystem.multiplier);
+            this.effects.emitComboBurst(this.player.x, this.player.y, this.comboSystem.multiplier);
+            this.effects.emitEnergySparkle(this.player.x, this.player.y);
+            this.effects.checkMilestone(this.comboSystem.combo, this.player.x, this.player.y);
           }
         }
 
@@ -176,8 +185,13 @@ class Game {
           for (const blocker of this.spawner.blockers) {
             if (checkSpriteCollision(this.player, playerSprite, blocker, SPRITES.blocker)) {
               this.meters.applyHit(20);
+              if (this.comboSystem.combo > 0) {
+                this.effects.triggerComboBroken(this.player.x, this.player.y);
+              }
               this.comboSystem.breakCombo();
               this.player.applyKnockback(blocker.x, blocker.y, 380);
+              this.effects.emitHitDebris(this.player.x, this.player.y);
+              this.effects.triggerSlowMo(0.14, 0.25);
               this.renderer.triggerShake(10, 0.25);
               this.renderer.triggerFlash(CONFIG.COLORS.ENEMY_BASE, 0.22);
               break;
@@ -205,6 +219,8 @@ class Game {
       },
       render: (r) => {
         this.spawner.render(r.ctx);
+        this.effects.renderTierAura(r.ctx, this.player, this.comboSystem.multiplier, this.elapsedTime);
+        this.effects.render(r.ctx);
         this.comboSystem.render(r.ctx);
         this.meters.render(r.ctx, this.elapsedTime);
         this.hud.renderPlayingHUD(r.ctx, {
