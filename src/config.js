@@ -21,6 +21,7 @@ const CONFIG = Object.freeze({
 
   TIMERS: {
     FIXED_DT: 1 / 60,     // seconds
+    MAX_DT: 0.05,         // max 50ms delta-time clamp
     DASH_DURATION: 0.14,  // seconds
     DASH_COOLDOWN: 0.85,  // seconds
     FIRE_COOLDOWN: 0.18,  // seconds
