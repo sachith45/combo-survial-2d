@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Combo Survival 2D</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game-canvas" width="960" height="540"></canvas>
+  </main>
+
+  <!-- Configuration -->
+  <script defer src="src/config.js"></script>
+
+  <!-- Entities -->
+  <script defer src="src/entities/player.js"></script>
+  <script defer src="src/entities/enemy.js"></script>
+  <script defer src="src/entities/projectile.js"></script>
+  <script defer src="src/entities/particle.js"></script>
+
+  <!-- Systems -->
+  <script defer src="src/systems/combo.js"></script>
+  <script defer src="src/systems/spawner.js"></script>
+  <script defer src="src/systems/collision.js"></script>
+
+  <!-- Core -->
+  <script defer src="src/input.js"></script>
+  <script defer src="src/audio.js"></script>
+  <script defer src="src/renderer.js"></script>
+  <script defer src="src/game.js"></script>
+  <script defer src="src/main.js"></script>
+</body>
+</html>
