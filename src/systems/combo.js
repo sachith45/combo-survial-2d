@@ -107,6 +107,22 @@ class ComboSystem {
     });
   }
 
+  breakCombo() {
+    if (this.combo === 0) return;
+    const prevMult = this.multiplier;
+    this.combo = 0;
+    this.timer = 0;
+    this.multiplier = 1;
+    if (prevMult > 1) {
+      this.tierBanner = {
+        text: 'COMBO LOST • x1',
+        color: CONFIG.COLORS.ENEMY_BASE,
+        alpha: 1,
+        timer: 1.0,
+      };
+    }
+  }
+
   update(dt) {
     let comboBroke = false;
 

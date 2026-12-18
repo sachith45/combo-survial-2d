@@ -32,6 +32,14 @@ class Meters {
     }
   }
 
+  applyHit(penalty = 20) {
+    if (this.lost) return;
+    this.safety = Math.max(0, this.safety - penalty);
+    if (this.safety <= 0) {
+      this.lost = true;
+    }
+  }
+
   update(dt) {
     if (this.lost) return;
     this.safety = Math.max(0, this.safety - this.decayRate * dt);

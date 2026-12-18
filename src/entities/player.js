@@ -19,6 +19,7 @@ class Player {
 
     this.facingX = 1;         // 1 = right, -1 = left
     this.animTimer = 0;
+    this.invulnTimer = 0;
     this.trail = [];
     this.trailTimer = 0;
   }
@@ -30,12 +31,35 @@ class Player {
     this.vy = 0;
     this.facingX = 1;
     this.animTimer = 0;
+    this.invulnTimer = 0;
     this.trail = [];
     this.trailTimer = 0;
   }
 
+  isInvulnerable() {
+    return this.invulnTimer > 0;
+  }
+
+  applyKnockback(fromX, fromY, force = 380) {
+    const dx = this.x - fromX;
+    const dy = this.y - fromY;
+    const dist = Math.hypot(dx, dy) || 1;
+    this.vx = (dx / dist) * force;
+    this.vy = (dy / dist) * force;
+    this.invulnTimer = CONFIG.TIMERS.INVULN_DURATION;
+  }
+
+  getCurrentSprite() {
+    const frames = SPRITES.playerFrames;
+    const frameIndex = Math.floor(this.animTimer * 8) % frames.length;
+    return frames[frameIndex];
+  }
+
   update(dt, input) {
     this.animTimer += dt;
+    if (this.invulnTimer > 0) {
+      this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    }
 
     // 1. Read directional input
     let ix = 0;
@@ -123,9 +147,7 @@ class Player {
   }
 
   render(ctx) {
-    const frames = SPRITES.playerFrames;
-    const frameIndex = Math.floor(this.animTimer * 8) % frames.length;
-    const frame = frames[frameIndex];
+    const frame = this.getCurrentSprite();
 
     // Draw movement trail
     for (const ghost of this.trail) {
@@ -136,6 +158,11 @@ class Player {
         glowColor: CONFIG.COLORS.PLAYER,
         glowBlur: 6,
       });
+    }
+
+    // Blink during invulnerability window
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 18) % 2 === 0) {
+      return;
     }
 
     // Idle pulse animation
